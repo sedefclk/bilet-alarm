@@ -3,8 +3,10 @@ name: bilet-alarm
 # Türkiye 18:30-09:30 = UTC 15:30-06:30. Program pencere dışında kalan turları kendisi atlar.
 on:
   schedule:
-    - cron: "*/15 15-23 * * *"
-    - cron: "*/15 0-6 * * *"
+    - cron: "30,45 15 * * *"      # 18:30, 18:45
+    - cron: "*/15 16-23 * * *"    # 19:00-02:45
+    - cron: "*/15 0-5 * * *"      # 03:00-08:45
+    - cron: "0,15,30 6 * * *"     # 09:00, 09:15, 09:30
   workflow_dispatch: {}
 
 permissions:
