@@ -1,0 +1,30 @@
+name: bilet-alarm
+
+# Türkiye 18:30-09:30 = UTC 15:30-06:30. Program pencere dışında kalan turları kendisi atlar.
+on:
+  schedule:
+    - cron: "*/15 15-23 * * *"
+    - cron: "*/15 0-6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bilet-alarm
+  cancel-in-progress: false
+
+jobs:
+  tur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kimlik
+        run: |
+          git config user.name "bilet-alarm"
+          git config user.email "bilet-alarm@users.noreply.github.com"
+      - name: Tek tur kontrol
+        env:
+          NTFY_KONU: ${{ secrets.NTFY_KONU }}
+        run: python3 iade_alarm.py --tek-tur ${{ github.event_name == 'workflow_dispatch' && '--zorla' || '' }}
