@@ -2,14 +2,14 @@
 """Fındıkkıran (Ankara DOB) 9 Ocak bilet alarmı + Ankara kampanya takibi.
 
 İki yerde çalışır, hafızayı (durum.json, kampanya_durum.json) GitHub deposunda paylaşır:
-  Mac     09:30-18:30 sürekli (3 dk'da bir) + 8 Ocak 19:45-21:00 sıkı takip (20 sn'de bir)
-  GitHub  18:30-09:30 (GitHub Actions; yarım saatte bir başlayan iş içinde 3 dk'da bir)
+  GitHub  24 saat (GitHub Actions; yarım saatte bir başlayan iş içinde 3 dk'da bir)
+  Mac     yedek: 09:30-18:30 (3 dk'da bir) + 8 Ocak 19:45-21:00 sıkı takip (20 sn'de bir)
 
 Bildirim: ntfy (telefondaki uygulama). Satın alma yapmaz; bileti sen alırsın.
 
   python3 iade_alarm.py            Mac döngüsü (launchd servisi bunu çalıştırır)
-  python3 iade_alarm.py --gece 28  GitHub: 28 dk boyunca 3 dk'da bir; Mac penceresinde hiçbir şey yapmaz
-  python3 iade_alarm.py --tek-tur  tek kontrol (--zorla ile pencere dışında da)
+  python3 iade_alarm.py --gece 28  GitHub: 28 dk boyunca 3 dk'da bir
+  python3 iade_alarm.py --tek-tur  tek kontrol
   python3 iade_alarm.py --test     telefona deneme bildirimi
 """
 import json
@@ -34,7 +34,7 @@ ARALIK_SN = 180        # Mac kontrol aralığı (3 dk); siteyi yormamak için k�
 SAPMA_SN = 40          # her seferinde ± rastgele sapma
 
 # Çalışma pencereleri (Türkiye saati)
-MAC_BASLA, MAC_BITIR = saat(9, 30), saat(18, 30)   # Mac bu aralıkta; GitHub geri kalanında
+MAC_BASLA, MAC_BITIR = saat(9, 30), saat(18, 30)   # Mac (yedek) bu aralıkta; GitHub 24 saat
 
 # "40 koltuk seanstan 24 saat önce satışa açılacaktır" -> 8 Ocak 20:00.
 # 15 dk öncesinden 1 saat sonrasına kadar Mac de (pencere dışı olsa bile) 20 sn'de bir bakar.
@@ -305,13 +305,13 @@ def bekleme_suresi(liste):
 
 def mac_dongusu():
     log(f"Mac başladı: {MAC_BASLA:%H:%M}-{MAC_BITIR:%H:%M} arası ~{ARALIK_SN // 60} dk'da bir; "
-        f"{SIKI_BASLA:%d.%m %H:%M}-{SIKI_BITIR:%H:%M} arası ~{SIKI_ARALIK_SN} sn'de bir. Gerisi GitHub'da.")
+        f"{SIKI_BASLA:%d.%m %H:%M}-{SIKI_BITIR:%H:%M} arası ~{SIKI_ARALIK_SN} sn'de bir. GitHub 24 saat bakıyor.")
     beklemede = False
     while True:
         simdi = tr_simdi()
         if not (mac_penceresinde(simdi) or siki_mi(simdi)):
             if not beklemede:
-                log("Mac penceresi dışında, GitHub bakıyor; bekleniyor")
+                log("Mac penceresi dışında (GitHub bakıyor); bekleniyor")
                 beklemede = True
             time.sleep(60)
             continue
@@ -323,12 +323,11 @@ def mac_dongusu():
 
 
 def gece_dongusu(sure_dk):
-    """GitHub: en fazla sure_dk dakika boyunca Mac'teki gibi ~3 dk'da bir tur;
-    Mac penceresi başlayınca durur. Bir sonraki zamanlanmış iş devralır."""
+    """GitHub: sure_dk dakika boyunca ~3 dk'da bir tur; bir sonraki zamanlanmış iş devralır."""
     bitis = tr_simdi() + timedelta(minutes=sure_dk)
     while True:
         simdi = tr_simdi()
-        if mac_penceresinde(simdi) or simdi >= bitis:
+        if simdi >= bitis:
             log("GitHub turu bitti")
             return
         liste = tur()
@@ -345,10 +344,6 @@ def main():
         gece_dongusu(int(sys.argv[sys.argv.index("--gece") + 1]))
         return
     if "--tek-tur" in sys.argv:
-        simdi = tr_simdi()
-        if mac_penceresinde(simdi) and "--zorla" not in sys.argv:
-            log("Mac penceresi; GitHub turu atlandı")
-            return
         tur()
         return
     mac_dongusu()

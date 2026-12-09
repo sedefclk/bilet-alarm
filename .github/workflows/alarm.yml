@@ -1,13 +1,9 @@
 name: bilet-alarm
 
 on:
-  # Türkiye 18:30-09:30 = UTC 15:30-06:30. Her iş ~28 dk boyunca 3 dk'da bir bakar,
-  # yarım saatte bir yenisi başlar. Mac penceresi gelince iş kendini bitirir.
+  # 24 saat: her iş ~28 dk boyunca 3 dk'da bir bakar, yarım saatte bir yenisi başlar.
   schedule:
-    - cron: "30 15 * * *"          # 18:30
-    - cron: "0,30 16-23 * * *"     # 19:00-02:30
-    - cron: "0,30 0-5 * * *"       # 03:00-08:30
-    - cron: "0 6 * * *"            # 09:00 (09:30'da kendini bitirir)
+    - cron: "0,30 * * * *"
   workflow_dispatch: {}
 
 permissions:
