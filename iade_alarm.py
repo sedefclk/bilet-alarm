@@ -19,7 +19,7 @@ import subprocess
 import sys
 import time
 import urllib.request
-from datetime import datetime, timedelta, time as saat
+from datetime import datetime, timedelta, timezone, time as saat
 
 import kampanya
 
@@ -56,7 +56,7 @@ DURUM_DOSYASI = os.path.join(KLASOR, "durum.json")
 
 def tr_simdi():
     """Türkiye saati (UTC+3, yaz saati yok); GitHub sunucusu UTC'de çalışır."""
-    return datetime.utcnow() + timedelta(hours=3)
+    return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=3)
 
 
 def log(mesaj):
