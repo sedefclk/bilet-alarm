@@ -3,12 +3,13 @@
 
 İki yerde çalışır, hafızayı (durum.json, kampanya_durum.json) GitHub deposunda paylaşır:
   Mac     09:30-18:30 sürekli (3 dk'da bir) + 8 Ocak 19:45-21:00 sıkı takip (20 sn'de bir)
-  GitHub  18:30-09:30 (GitHub Actions, 15 dk'da bir tek tur)
+  GitHub  18:30-09:30 (GitHub Actions; yarım saatte bir başlayan iş içinde 3 dk'da bir)
 
 Bildirim: ntfy (telefondaki uygulama). Satın alma yapmaz; bileti sen alırsın.
 
   python3 iade_alarm.py            Mac döngüsü (launchd servisi bunu çalıştırır)
-  python3 iade_alarm.py --tek-tur  tek kontrol (GitHub Actions); pencere dışında hiçbir şey yapmaz
+  python3 iade_alarm.py --gece 28  GitHub: 28 dk boyunca 3 dk'da bir; Mac penceresinde hiçbir şey yapmaz
+  python3 iade_alarm.py --tek-tur  tek kontrol (--zorla ile pencere dışında da)
   python3 iade_alarm.py --test     telefona deneme bildirimi
 """
 import json
@@ -48,7 +49,7 @@ SIKI_SAPMA_SN = 5
 ACILIS_ONCE_DK = 15
 ONCEKI_AKSAM_SAAT = 20
 # Hatırlatma bu kadar gecikmişse artık gönderilmez (GitHub 15 dk'da bir ve gecikmeli çalışır).
-GEC_HATIRLATMA_DK = 45 if GITHUB else 30
+GEC_HATIRLATMA_DK = 30
 
 KAMPANYA_ARALIK = timedelta(hours=1)
 DURUM_DOSYASI = os.path.join(KLASOR, "durum.json")
@@ -285,6 +286,23 @@ def siki_mi(t):
     return SIKI_BASLA <= t <= SIKI_BITIR
 
 
+def bekleme_suresi(liste):
+    """Bir sonraki tura kadar saniye: normalde ~3 dk, sıkı takipte ~20 sn;
+    sıkı takibin ya da sıradaki hatırlatmanın başlangıcını kaçırmamak için kısaltılır."""
+    simdi = tr_simdi()
+    if siki_mi(simdi):
+        bekle = SIKI_ARALIK_SN + random.uniform(-SIKI_SAPMA_SN, SIKI_SAPMA_SN)
+    else:
+        bekle = ARALIK_SN + random.uniform(-SAPMA_SN, SAPMA_SN)
+    gonderilen = set(durum_oku().get("gonderilen_hatirlatmalar", []))
+    hedefler = [SIKI_BASLA] + [z for a, z, *_ in hatirlatmalar(liste) if a not in gonderilen]
+    for hedef in hedefler:
+        kalan_sn = (hedef - simdi).total_seconds()
+        if 0 < kalan_sn < bekle:
+            bekle = kalan_sn + 1
+    return bekle
+
+
 def mac_dongusu():
     log(f"Mac başladı: {MAC_BASLA:%H:%M}-{MAC_BITIR:%H:%M} arası ~{ARALIK_SN // 60} dk'da bir; "
         f"{SIKI_BASLA:%d.%m %H:%M}-{SIKI_BITIR:%H:%M} arası ~{SIKI_ARALIK_SN} sn'de bir. Gerisi GitHub'da.")
@@ -301,26 +319,30 @@ def mac_dongusu():
             log("Mac penceresi başladı")
             beklemede = False
         liste = tur()
+        time.sleep(bekleme_suresi(liste))
 
-        if siki_mi(tr_simdi()):
-            bekle = SIKI_ARALIK_SN + random.uniform(-SIKI_SAPMA_SN, SIKI_SAPMA_SN)
-        else:
-            bekle = ARALIK_SN + random.uniform(-SAPMA_SN, SAPMA_SN)
-        # sıkı takibin ve sıradaki hatırlatmanın başlangıcını kaçırma
+
+def gece_dongusu(sure_dk):
+    """GitHub: en fazla sure_dk dakika boyunca Mac'teki gibi ~3 dk'da bir tur;
+    Mac penceresi başlayınca durur. Bir sonraki zamanlanmış iş devralır."""
+    bitis = tr_simdi() + timedelta(minutes=sure_dk)
+    while True:
         simdi = tr_simdi()
-        hedefler = [SIKI_BASLA]
-        gonderilen = set(durum_oku().get("gonderilen_hatirlatmalar", []))
-        hedefler += [z for a, z, *_ in hatirlatmalar(liste) if a not in gonderilen]
-        for hedef in hedefler:
-            kalan_sn = (hedef - simdi).total_seconds()
-            if 0 < kalan_sn < bekle:
-                bekle = kalan_sn + 1
-        time.sleep(bekle)
+        if mac_penceresinde(simdi) or simdi >= bitis:
+            log("GitHub turu bitti")
+            return
+        liste = tur()
+        bekle = min(bekleme_suresi(liste), (bitis - tr_simdi()).total_seconds())
+        if bekle > 0:
+            time.sleep(bekle)
 
 
 def main():
     if "--test" in sys.argv:
         telefona_gonder("Fındıkkıran 9 Ocak", "Test: alarm çalışıyor", None)
+        return
+    if "--gece" in sys.argv:  # GitHub: python3 iade_alarm.py --gece 28
+        gece_dongusu(int(sys.argv[sys.argv.index("--gece") + 1]))
         return
     if "--tek-tur" in sys.argv:
         simdi = tr_simdi()

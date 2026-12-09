@@ -1,12 +1,13 @@
 name: bilet-alarm
 
-# Türkiye 18:30-09:30 = UTC 15:30-06:30. Program pencere dışında kalan turları kendisi atlar.
 on:
+  # Türkiye 18:30-09:30 = UTC 15:30-06:30. Her iş ~28 dk boyunca 3 dk'da bir bakar,
+  # yarım saatte bir yenisi başlar. Mac penceresi gelince iş kendini bitirir.
   schedule:
-    - cron: "30,45 15 * * *"      # 18:30, 18:45
-    - cron: "*/15 16-23 * * *"    # 19:00-02:45
-    - cron: "*/15 0-5 * * *"      # 03:00-08:45
-    - cron: "0,15 6 * * *"        # 09:00, 09:15
+    - cron: "30 15 * * *"          # 18:30
+    - cron: "0,30 16-23 * * *"     # 19:00-02:30
+    - cron: "0,30 0-5 * * *"       # 03:00-08:30
+    - cron: "0 6 * * *"            # 09:00 (09:30'da kendini bitirir)
   workflow_dispatch: {}
 
 permissions:
@@ -19,14 +20,14 @@ concurrency:
 jobs:
   tur:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Kimlik
         run: |
           git config user.name "bilet-alarm"
           git config user.email "bilet-alarm@users.noreply.github.com"
-      - name: Tek tur kontrol
+      - name: Kontrol (28 dk, 3 dk'da bir)
         env:
           NTFY_KONU: ${{ secrets.NTFY_KONU }}
-        run: python3 iade_alarm.py --tek-tur ${{ github.event_name == 'workflow_dispatch' && '--zorla' || '' }}
+        run: python3 -u iade_alarm.py --gece 28
