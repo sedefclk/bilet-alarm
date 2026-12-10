@@ -2,13 +2,13 @@
 """Fındıkkıran (Ankara DOB) 9 Ocak bilet alarmı + Ankara kampanya takibi.
 
 İki yerde çalışır, hafızayı (durum.json, kampanya_durum.json) GitHub deposunda paylaşır:
-  GitHub  24 saat (GitHub Actions; yarım saatte bir başlayan iş içinde 3 dk'da bir)
+  GitHub  24 saat (GitHub Actions; birbirini başlatan ~5,5 saatlik işler, 3 dk'da bir)
   Mac     yedek: 09:30-18:30 (3 dk'da bir) + 8 Ocak 19:45-21:00 sıkı takip (20 sn'de bir)
 
 Bildirim: ntfy (telefondaki uygulama). Satın alma yapmaz; bileti sen alırsın.
 
   python3 iade_alarm.py            Mac döngüsü (launchd servisi bunu çalıştırır)
-  python3 iade_alarm.py --gece 28  GitHub: 28 dk boyunca 3 dk'da bir
+  python3 iade_alarm.py --gece 330  GitHub: 330 dk boyunca 3 dk'da bir
   python3 iade_alarm.py --tek-tur  tek kontrol
   python3 iade_alarm.py --test     telefona deneme bildirimi
 """
@@ -340,7 +340,7 @@ def main():
     if "--test" in sys.argv:
         telefona_gonder("Fındıkkıran 9 Ocak", "Test: alarm çalışıyor", None)
         return
-    if "--gece" in sys.argv:  # GitHub: python3 iade_alarm.py --gece 28
+    if "--gece" in sys.argv:  # GitHub: python3 iade_alarm.py --gece 330
         gece_dongusu(int(sys.argv[sys.argv.index("--gece") + 1]))
         return
     if "--tek-tur" in sys.argv:

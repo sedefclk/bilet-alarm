@@ -1,13 +1,17 @@
 name: bilet-alarm
 
+# 24 saat takip. GitHub'ın zamanlayıcısı güvenilir değil (saatlerce iş başlatmayabiliyor), bu yüzden
+# zincir kuruldu: her iş başlar başlamaz bir sonrakini sıraya koyar, sonra ~5,5 saat boyunca
+# 3 dk'da bir bakar. Aynı anda tek iş çalışır (concurrency); sıradaki, öncekisi bitince başlar.
+# İş çökse bile sıradaki hemen devralır. Zamanlayıcı yalnızca zincir koparsa yeniden başlatmak için.
 on:
-  # 24 saat: her iş ~28 dk boyunca 3 dk'da bir bakar, yarım saatte bir yenisi başlar.
   schedule:
-    - cron: "0,30 * * * *"
+    - cron: "17 */2 * * *"
   workflow_dispatch: {}
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: bilet-alarm
@@ -16,14 +20,18 @@ concurrency:
 jobs:
   tur:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - name: Sıradaki işi kur (zincir)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run alarm.yml -R "${{ github.repository }}" --ref main
       - name: Kimlik
         run: |
           git config user.name "bilet-alarm"
           git config user.email "bilet-alarm@users.noreply.github.com"
-      - name: Kontrol (28 dk, 3 dk'da bir)
+      - name: Kontrol (~5,5 saat, 3 dk'da bir)
         env:
           NTFY_KONU: ${{ secrets.NTFY_KONU }}
-        run: python3 -u iade_alarm.py --gece 28
+        run: python3 -u iade_alarm.py --gece 330
